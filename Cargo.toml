@@ -1,10 +1,10 @@
 [package]
 name = "nixos-needsreboot"
-version = "0.1.10"
+version = "0.2.0"
 edition = "2021"
 description = "Determine if you need to reboot your NixOS machine"
 license = "GPL-2.0"
-repository = "https://github.com/thefossguy/nixos-reedsreboot"
+repository = "https://github.com/alex-dabija/nixos-needsreboot"
 readme = "README.md"
 keywords = [ "nixos" ]
 categories = [ "command-line-utilities" ]
