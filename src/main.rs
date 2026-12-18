@@ -54,13 +54,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         std::process::exit(2);
     }
 
-    let old_system_id = fs::read_to_string(OLD_SYSTEM_PATH.to_string() + "/nixos-version")?;
-    let new_system_id = fs::read_to_string(NEW_SYSTEM_PATH.to_string() + "/nixos-version")?;
-    if old_system_id == new_system_id {
-        eprintln!("DEBUG: you are using the latest NixOS generation, no need to reboot");
-        return Ok(());
-    }
-
+    // Always compare the modules: `nixos-version` names the nixpkgs a system was
+    // built from, so a change of configuration alone (another kernel, an initrd
+    // module) leaves it as it was.
     let reason = compare_nixos_modules::upgrades_available()?;
     if reason.is_empty() {
         eprintln!("DEBUG: no updates available, moar uptime!!!");

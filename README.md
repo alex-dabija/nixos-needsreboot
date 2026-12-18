@@ -43,11 +43,17 @@ Add it to your `flake.nix` and take the package from the overlay:
 ```
 
 Then raise the flag after each switch. The exit status of `2` means "reboot
-needed", not "failure", so it has to be swallowed:
+needed", not "failure"; any other non-zero status is a failed check. At boot,
+activation runs before `/run/booted-system` exists, so there is nothing to
+compare:
 
 ```nix
 system.activationScripts.needsReboot = ''
-  ${pkgs.nixos-needsreboot}/bin/nixos-needsreboot || true
+  if [ -e /run/booted-system ]; then
+    rc=0
+    ${pkgs.nixos-needsreboot}/bin/nixos-needsreboot || rc=$?
+    [ "$rc" -eq 0 ] || [ "$rc" -eq 2 ] || (exit "$rc")
+  fi
 '';
 ```
 
@@ -73,6 +79,10 @@ Upstream is unmaintained and, on a current NixOS, does not work at all.
 - **The initrd is compared too.** An initrd-only change (adding a
   `boot.initrd.availableKernelModules` entry, say) needs a reboot and used to go
   unnoticed.
+- **A change of configuration alone is seen.** It used to stop when both systems
+  carried the same NixOS version, which names the nixpkgs revision only. So
+  switching to another kernel, or changing the initrd, without updating nixpkgs
+  went unnoticed.
 - **Root is detected by uid**, not by reading `$USER`. Reading `$USER` panicked
   when it was unset, which forced callers to invoke the binary as
   `USER=root nixos-needsreboot` from activation scripts, where the environment is

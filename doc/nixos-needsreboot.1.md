@@ -21,9 +21,9 @@ a reboot can apply.
 
 The booted system is **/run/booted-system**; the newly activated one is
 **/nix/var/nix/profiles/system**, which **nixos-rebuild**(8) updates before it
-runs the activation scripts. When the two carry the same NixOS version there is
-nothing to do. Otherwise the modules listed under **MODULES** are compared, and
-every one that changed becomes a line of the reason text.
+runs the activation scripts. The modules listed under **MODULES** are compared,
+and every one that changed becomes a line of the reason text. The NixOS version
+plays no part: it stays the same when only the configuration changed.
 
 When a reboot is needed, the reason text is written to
 **/var/run/reboot-required** and the program exits **2**. That path is on a
@@ -81,7 +81,8 @@ unnecessary.
 
 **1**
 :   An error occurred: the program was run as a non-root user without
-    **--dry-run**, or it was run somewhere that is not NixOS.
+    **--dry-run**, it was run somewhere that is not NixOS, or one of the two
+    systems could not be read. Whether a reboot is needed is not known.
 
 # FILES
 
@@ -102,10 +103,15 @@ Ask whether a reboot is pending, without touching anything:
     nixos-needsreboot --dry-run
 
 Raise the flag from a NixOS activation script. The exit status of **2** is not a
-failure, so it has to be swallowed:
+failure; any other is, and fails the activation script. At boot, activation runs
+before **/run/booted-system** exists and there is nothing to compare:
 
     system.activationScripts.needsReboot = ''
-      ${pkgs.nixos-needsreboot}/bin/nixos-needsreboot || true
+      if [ -e /run/booted-system ]; then
+        rc=0
+        ${pkgs.nixos-needsreboot}/bin/nixos-needsreboot || rc=$?
+        [ "$rc" -eq 0 ] || [ "$rc" -eq 2 ] || (exit "$rc")
+      fi
     '';
 
 Show the pending reason, if any, in a shell prompt or status bar:
